@@ -1550,6 +1550,9 @@ INLINE big_type garner6(const ZP r0, const ZP r1, const ZP r2, const ZP r3, cons
 	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(r0, u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
 	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
 
+	// TODO	i0 * P12345 + u1 * P2345 + u2 * P345 + u3 * P45 + u4 * P5 + u5
+	// (i0 * P1 + u1) * P2345 + (u2 * P3 + u3) * P45 + (u4 * P5 + u5)
+	// ((i0 * P1 + u1) * P23 + (u2 * P3 + u3)) * P45 + (u4 * P5 + u5)	=> int_128 i0123 (big_type: 192-bit)
 	const ZP p5 = g_pq[5].s0;
 	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;
 	const uint_64 u23 = u3 + (uint_64)(p3) * u2, u45 = u5 + (uint_64)(p5) * u4;
@@ -1579,7 +1582,13 @@ INLINE big_type garner7(const ZP r0, const ZP r1, const ZP r2, const ZP r3, cons
 	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(submulmod(r0, u6, INVP6_P0, p0, Q0), u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
 	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
 
-	// TODO
+	// TODO	i0 * P123456 + u1 * P23456 + u2 * P3456 + u3 * P456 + u4 * P56 + u5 * P6 + u6: int_128
+	const ZP p6 = g_pq[6].s0;
+	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;
+	const uint_64 u23 = u3 + (uint_64)(p3) * u2, u45 = u5 + (uint_64)(p5) * u4;
+	const big_type i0123 = _big_add_u64(_big_mul_u64i64(P2 * (uint_64)(P3), i01), u23);
+	const big_type i012345 = _big_add_u64(big_mul_u64(i0123, P4 * (uint_64)(P5)), u45);
+	return _big_add_u64(big_mul_u32(i012345, p6), u6);
 }
 
 INLINE big_type getK_i(const RNS_K r) { return garner7(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5], r.r[6]); }

@@ -856,7 +856,7 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 
 	double log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a);
 	uint64_t c_min = uint64_t(-1), c_2 = 0; size_t K_min = 0;
-	for (size_t K = 2; K < 7; ++K)	// Mod::PSIZE
+	for (size_t K = 2; K < 8; ++K)	// Mod::PSIZE
 	{
 		log2_p_2a += std::log2(double(Mod::P[K - 1]));
 		const size_t s = get_s(K);
@@ -876,7 +876,7 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 	// const size_t prm_count = prm_count_check, pck_factor = get_s(prm_count);
 	// ++prm_count_check; if (prm_count_check > 5) prm_count_check = 2;
 
-	// const size_t prm_count = 6, pck_factor = get_s(prm_count);
+	// const size_t prm_count = 7, pck_factor = get_s(prm_count);
 
 	log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a); for (size_t k = 1; k < prm_count; ++k) log2_p_2a += std::log2(double(Mod::P[k]));
 	int ln = 0, lbase = 0; get_n_base(ln, lbase, pck_factor, log2_16aN, log2_p_2a);

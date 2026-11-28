@@ -1562,6 +1562,9 @@ static const char * const src_ocl_kernel = \
 "	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(r0, u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);\n" \
 "	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);\n" \
 "\n" \
+"	// TODO	i0 * P12345 + u1 * P2345 + u2 * P345 + u3 * P45 + u4 * P5 + u5\n" \
+"	// (i0 * P1 + u1) * P2345 + (u2 * P3 + u3) * P45 + (u4 * P5 + u5)\n" \
+"	// ((i0 * P1 + u1) * P23 + (u2 * P3 + u3)) * P45 + (u4 * P5 + u5)	=> int_128 i0123 (big_type: 192-bit)\n" \
 "	const ZP p5 = g_pq[5].s0;\n" \
 "	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;\n" \
 "	const uint_64 u23 = u3 + (uint_64)(p3) * u2, u45 = u5 + (uint_64)(p5) * u4;\n" \
@@ -1591,7 +1594,13 @@ static const char * const src_ocl_kernel = \
 "	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(submulmod(r0, u6, INVP6_P0, p0, Q0), u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);\n" \
 "	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);\n" \
 "\n" \
-"	// TODO\n" \
+"	// TODO	i0 * P123456 + u1 * P23456 + u2 * P3456 + u3 * P456 + u4 * P56 + u5 * P6 + u6: int_128\n" \
+"	const ZP p6 = g_pq[6].s0;\n" \
+"	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;\n" \
+"	const uint_64 u23 = u3 + (uint_64)(p3) * u2, u45 = u5 + (uint_64)(p5) * u4;\n" \
+"	const big_type i0123 = _big_add_u64(_big_mul_u64i64(P2 * (uint_64)(P3), i01), u23);\n" \
+"	const big_type i012345 = _big_add_u64(big_mul_u64(i0123, P4 * (uint_64)(P5)), u45);\n" \
+"	return _big_add_u64(big_mul_u32(i012345, p6), u6);\n" \
 "}\n" \
 "\n" \
 "INLINE big_type getK_i(const RNS_K r) { return garner7(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5], r.r[6]); }\n" \
