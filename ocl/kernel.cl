@@ -143,9 +143,9 @@ INLINE ZP mulmod(const ZP lhs, const ZP rhs, const ZP2 pq)
 	return submod(hi, mul_hi(lo * pq.s1, pq.s0), pq.s0);
 }
 
-INLINE ZP submulmod(const ZP lhs, const ZP rhs, const ZP m, const ZP2 pq)
+INLINE ZP submulmod(const ZP lhs, const ZP rhs, const ZP m, const ZP p, const ZP q)
 {
-	return mulmod_const(submod(lhs, rhs, pq.s0), m, m * pq.s1, pq.s0);
+	return mulmod_const(submod(lhs, rhs, p), m, m * q, p);
 }
 
 INLINE uint_32 set_i32(const int_32 i, const uint_32 p) { return (uint_32)(i) + ((i < 0) ? p : 0); }
@@ -1230,11 +1230,14 @@ INLINE bool big_ge_pow_2_s(const big_type x, const int s)	// x >= 2^s
 
 INLINE big_type garner2(const ZP r0, const ZP r1)
 {
+	// convert to mixed-radix representation, we must have P1 < P0
 	const uint_32 u1 = r1;
-	const uint_32 u0 = submulmod(r0, u1, INVP1_P0, PQ0);	// P2 < P1
-	const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
+	const ZP p0 = g_pq[0].s0;
+	const ZP u0 = submulmod(r0, u1, INVP1_P0, p0, Q0);
+	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
 
-	big_type r; r.l[0] = (int_64)(u1) + (int_64)(P1) * i0;
+	const ZP p1 = g_pq[1].s0;
+	big_type r; r.l[0] = (int_64)(u1) + (int_64)(p1) * i0;
 	return r;
 }
 
@@ -1245,9 +1248,9 @@ INLINE big_type getK_i(const RNS_K r) { return garner2(r.r[0], r.r[1]); }
 // size = PRM_COUNT * 32 > LN + 2 * LBASE
 #define BIG_LSIZE	((PRM_COUNT - 1) / 2)
 #if (PRM_COUNT % 2 == 1)
-#define HTYPE		int_32
+#define HTYPE	int_32
 #else
-#define HTYPE		int_64
+#define HTYPE	int_64
 #endif
 
 #endif
@@ -1297,17 +1300,65 @@ INLINE big_type big_mul_u32(const big_type x, const uint_32 y)
 	uint_32 carry = 0;
 	for (sz_t i = 0; i < BIG_LSIZE; ++i)
 	{
-		const uint_32 xl = (uint_32)(x.l[i]), xh = (uint_32)(x.l[i] >> 32);
-		const uint_64 sl = xl * (uint_64)(y) + carry;
-		carry = (uint_32)(sl >> 32);
-		const uint_64 sh = xh * (uint_64)(y) + carry;
-		carry = (uint_32)(sh >> 32);
-		r.l[i] = (sh << 32) | (uint_32)(sl);
+		const uint_32 x0 = (uint_32)(x.l[i]), x1 = (uint_32)(x.l[i] >> 32);
+		const uint_64 s0 = x0 * (uint_64)(y) + carry;
+		carry = (uint_32)(s0 >> 32);
+		const uint_64 s1 = x1 * (uint_64)(y) + carry;
+		carry = (uint_32)(s1 >> 32);
+		r.l[i] = (s1 << 32) | (uint_32)(s0);
 	}
 	r.h = x.h * (HTYPE)(y) + (HTYPE)(carry);
 	// r.h = (HTYPE)(x.h * (int_64)(y) + carry);
 	return r;
 }
+
+#if (PRM_COUNT >= 6)
+
+INLINE big_type big_mul_u64(const big_type x, const uint_64 y)
+{
+	const uint_32 y0 = (uint_32)(y), y1 = (uint_32)(y >> 32);
+	big_type r;
+	uint_64 carry = 0;
+	for (sz_t i = 0; i < BIG_LSIZE; ++i)
+	{
+		const uint_32 x0 = (uint_32)(x.l[i]), x1 = (uint_32)(x.l[i] >> 32);
+		const uint_64 s00 = x0 * (uint_64)(y0) + (uint_32)(carry);
+		const uint_64 s01 = x0 * (uint_64)(y1) + (carry >> 32) + (s00 >> 32);
+		const uint_64 s10 = x1 * (uint_64)(y0) + (uint_32)(s01);
+		carry = x1 * (uint_64)(y1) + (s01 >> 32) + (s10 >> 32);
+		r.l[i] = (s10 << 32) | (uint_32)(s00);
+	}
+	r.h = x.h * (HTYPE)(y) + (HTYPE)(carry);
+	return r;
+
+// void bigmul882(uint32_t z[4], const uint32_t x[4], const uint32_t y)
+// {
+// 	const uint16_t y0 = uint16_t(y), y1 = uint16_t(y >> 16);
+
+// 	uint32_t carry = 0;
+// 	for (size_t i = 0; i < 3; ++i)
+// 	{
+// 		const uint16_t x0 = uint16_t(x[i]), x1 = uint16_t(x[i] >> 16);
+
+// 		const uint32_t s00 = x0 * uint32_t(y0) + uint16_t(carry);
+// 		const uint32_t s01 = x0 * uint32_t(y1) + (carry >> 16) + (s00 >> 16);
+// 		const uint32_t s10 = x1 * uint32_t(y0) + uint16_t(s01);
+// 		carry = x1 * uint32_t(y1) + (s01 >> 16) + (s10 >> 16);
+
+// 		z[i] = uint16_t(s00) | (s10 << 16);
+// 	}
+
+// 	// const uint16_t x0 = uint16_t(x[3]), x1 = uint16_t(x[3] >> 16);
+
+// 	// const uint32_t s00 = x0 * uint32_t(y0) + uint16_t(carry);
+// 	// const uint16_t s01 = x0 * y1 + x1 * y0 + uint16_t(carry >> 16) + uint16_t(s00 >> 16);
+// 	// z[3] = uint16_t(s00) | ((uint32_t)(s01) << 16);
+
+// 	z[3] = x[3] * y + carry;
+// }
+}
+
+#endif
 
 INLINE big_type big_rshift(const big_type x, const int s)	// s != 0
 {
@@ -1419,13 +1470,16 @@ INLINE big_type _big_mul_u64i64(const uint_64 x, const int_64 y)
 
 INLINE big_type garner3(const ZP r0, const ZP r1, const ZP r2)
 {
-	// convert to mixed-radix representation, we must have P3 < P2 < P1 < P0
+	// convert to mixed-radix representation, we must have P2 < P1 < P0
 	const uint_32 u2 = r2;
-	const uint_32 u1 = submulmod(r1, u2, INVP2_P1, PQ1);
-	const uint_32 u0 = submulmod(submulmod(r0, u2, INVP2_P0, PQ0), u1, INVP1_P0, PQ0);
-	const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
+	const ZP p1 = g_pq[1].s0;
+	const ZP u1 = submulmod(r1, u2, INVP2_P1, p1, Q1);
+	const ZP p0 = g_pq[0].s0;
+	const ZP u0 = submulmod(submulmod(r0, u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
+	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
 
-	const uint_64 u12 = u2 + (uint_64)(P2) * u1;
+	const ZP p2 = g_pq[2].s0;
+	const uint_64 u12 = u2 + (uint_64)(p2) * u1;
 	return _big_add_u64(_big_mul_u64i32(P1 * (uint_64)(P2), i0), u12);
 }
 
@@ -1437,13 +1491,17 @@ INLINE big_type garner4(const ZP r0, const ZP r1, const ZP r2, const ZP r3)
 {
 	// convert to mixed-radix representation, we must have P3 < P2 < P1 < P0
 	const uint_32 u3 = r3;
-	const uint_32 u2 = submulmod(r2, u3, INVP3_P2, PQ2);
-	const uint_32 u1 = submulmod(submulmod(r1, u3, INVP3_P1, PQ1), u2, INVP2_P1, PQ1);
-	const uint_32 u0 = submulmod(submulmod(submulmod(r0, u3, INVP3_P0, PQ0), u2, INVP2_P0, PQ0), u1, INVP1_P0, PQ0);
-	const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
+	const ZP p2 = g_pq[2].s0;
+	const ZP u2 = submulmod(r2, u3, INVP3_P2, p2, Q2);
+	const ZP p1 = g_pq[1].s0;
+	const ZP u1 = submulmod(submulmod(r1, u3, INVP3_P1, p1, Q1), u2, INVP2_P1, p1, Q1);
+	const ZP p0 = g_pq[0].s0;
+	const ZP u0 = submulmod(submulmod(submulmod(r0, u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
+	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
 
-	const uint_64 u23 = u3 + (uint_64)(P3) * u2;
-	const int_64 i01 = (int_64)(u1) + (int_64)(P1) * i0;
+	const ZP p3 = g_pq[3].s0;
+	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;
+	const uint_64 u23 = u3 + (uint_64)(p3) * u2;
 	return _big_add_u64(_big_mul_u64i64(P2 * (uint_64)(P3), i01), u23);
 }
 
@@ -1455,19 +1513,76 @@ INLINE big_type garner5(const ZP r0, const ZP r1, const ZP r2, const ZP r3, cons
 {
 	// convert to mixed-radix representation, we must have P4 < P3 < P2 < P1 < P0
 	const uint_32 u4 = r4;
-	const uint_32 u3 = submulmod(r3, u4, INVP4_P3, PQ3);
-	const uint_32 u2 = submulmod(submulmod(r2, u4, INVP4_P2, PQ2), u3, INVP3_P2, PQ2);
-	const uint_32 u1 = submulmod(submulmod(submulmod(r1, u4, INVP4_P1, PQ1), u3, INVP3_P1, PQ1), u2, INVP2_P1, PQ1);
-	const uint_32 u0 = submulmod(submulmod(submulmod(submulmod(r0, u4, INVP4_P0, PQ0), u3, INVP3_P0, PQ0), u2, INVP2_P0, PQ0), u1, INVP1_P0, PQ0);
-	const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
+	const ZP p3 = g_pq[3].s0;
+	const ZP u3 = submulmod(r3, u4, INVP4_P3, p3, Q3);
+	const ZP p2 = g_pq[2].s0;
+	const ZP u2 = submulmod(submulmod(r2, u4, INVP4_P2, p2, Q2), u3, INVP3_P2, p2, Q2);
+	const ZP p1 = g_pq[1].s0;
+	const ZP u1 = submulmod(submulmod(submulmod(r1, u4, INVP4_P1, p1, Q1), u3, INVP3_P1, p1, Q1), u2, INVP2_P1, p1, Q1);
+	const ZP p0 = g_pq[0].s0;
+	const ZP u0 = submulmod(submulmod(submulmod(submulmod(r0, u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
+	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
 
-	const uint_64 u23 = u3 + (uint_64)(P3) * u2;
-	const int_64 i01 = (int_64)(u1) + (int_64)(P1) * i0;
+	const ZP p4 = g_pq[4].s0;
+	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;
+	const uint_64 u23 = u3 + (uint_64)(p3) * u2;
 	const big_type i0123 = _big_add_u64(_big_mul_u64i64(P2 * (uint_64)(P3), i01), u23);
-	return _big_add_u64(big_mul_u32(i0123, P4), u4);
+	return _big_add_u64(big_mul_u32(i0123, p4), u4);
 }
 
 INLINE big_type getK_i(const RNS_K r) { return garner5(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4]); }
+
+#elif (PRM_COUNT == 6)
+
+INLINE big_type garner6(const ZP r0, const ZP r1, const ZP r2, const ZP r3, const ZP r4, const ZP r5)
+{
+	// convert to mixed-radix representation, we must have P5 < P4 < P3 < P2 < P1 < P0
+	const uint_32 u5 = r5;
+	const ZP p4 = g_pq[4].s0;
+	const ZP u4 = submulmod(r4, u5, INVP5_P4, p4, Q4);
+	const ZP p3 = g_pq[3].s0;
+	const ZP u3 = submulmod(submulmod(r3, u5, INVP5_P3, p3, Q3), u4, INVP4_P3, p3, Q3);
+	const ZP p2 = g_pq[2].s0;
+	const ZP u2 = submulmod(submulmod(submulmod(r2, u5, INVP5_P2, p2, Q2), u4, INVP4_P2, p2, Q2), u3, INVP3_P2, p2, Q2);
+	const ZP p1 = g_pq[1].s0;
+	const ZP u1 = submulmod(submulmod(submulmod(submulmod(r1, u5, INVP5_P1, p1, Q1), u4, INVP4_P1, p1, Q1), u3, INVP3_P1, p1, Q1), u2, INVP2_P1, p1, Q1);
+	const ZP p0 = g_pq[0].s0;
+	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(r0, u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
+	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
+
+	const ZP p5 = g_pq[5].s0;
+	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;
+	const uint_64 u23 = u3 + (uint_64)(p3) * u2, u45 = u5 + (uint_64)(p5) * u4;
+	const big_type i0123 = _big_add_u64(_big_mul_u64i64(P2 * (uint_64)(P3), i01), u23);
+	return _big_add_u64(big_mul_u64(i0123, P4 * (uint_64)(P5)), u45);
+}
+
+INLINE big_type getK_i(const RNS_K r) { return garner6(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5]); }
+
+#elif (PRM_COUNT == 7)
+
+INLINE big_type garner7(const ZP r0, const ZP r1, const ZP r2, const ZP r3, const ZP r4, const ZP r5, const ZP r6)
+{
+	// convert to mixed-radix representation, we must have P6 < P5 < P4 < P3 < P2 < P1 < P0
+	const uint_32 u6 = r6;
+	const ZP p5 = g_pq[5].s0;
+	const ZP u5 = submulmod(r5, u6, INVP6_P5, p5, Q5);
+	const ZP p4 = g_pq[4].s0;
+	const ZP u4 = submulmod(submulmod(r4, u6, INVP6_P4, p4, Q4), u5, INVP5_P4, p4, Q4);
+	const ZP p3 = g_pq[3].s0;
+	const ZP u3 = submulmod(submulmod(submulmod(r3, u6, INVP6_P3, p3, Q3), u5, INVP5_P3, p3, Q3), u4, INVP4_P3, p3, Q3);
+	const ZP p2 = g_pq[2].s0;
+	const ZP u2 = submulmod(submulmod(submulmod(submulmod(r2, u6, INVP6_P2, p2, Q2), u5, INVP5_P2, p2, Q2), u4, INVP4_P2, p2, Q2), u3, INVP3_P2, p2, Q2);
+	const ZP p1 = g_pq[1].s0;
+	const ZP u1 = submulmod(submulmod(submulmod(submulmod(submulmod(r1, u6, INVP6_P1, p1, Q1), u5, INVP5_P1, p1, Q1), u4, INVP4_P1, p1, Q1), u3, INVP3_P1, p1, Q1), u2, INVP2_P1, p1, Q1);
+	const ZP p0 = g_pq[0].s0;
+	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(submulmod(r0, u6, INVP6_P0, p0, Q0), u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);
+	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);
+
+	// TODO
+}
+
+INLINE big_type getK_i(const RNS_K r) { return garner7(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5], r.r[6]); }
 
 #endif
 

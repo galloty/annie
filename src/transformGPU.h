@@ -795,6 +795,33 @@ public:
 	}
 };
 
+inline void gen_garner(const int n)
+{
+	std::cout << "INLINE big_type garner" << n << "(const ZP r0";
+	for (int i = 1; i < n; ++i) std::cout << ", const ZP r" << i;
+	std::cout << ")" << std::endl << "{"  << std::endl;
+	std::cout << "\t// convert to mixed-radix representation, we must have P";
+	for (int i = n - 1; i > 0; --i) std::cout << i << " < P";
+	std::cout << "0" << std::endl;
+
+	std::cout << "\tconst uint_32 u" << n - 1 << " = r" << n - 1 << ";" << std::endl;
+	for (int i = n - 2; i >= 0; --i)
+	{
+		std::cout << "\tconst ZP p" << i << " = g_pq[" << i << "].s0;" << std::endl;
+		std::cout << "\tconst ZP u" << i << " = ";
+		for (int j = 0; j < n - 1 - i; ++j) std::cout << "submulmod(";
+		std::cout << "r" << i;
+
+		for (int j = 0; j < n - 1 - i; ++j) std::cout << ", u" << n - 1 - j << ", INVP" << n - 1 - j << "_P" << i << ", p" << i << ", Q" << i << ")";
+		std::cout << ";" << std::endl;
+	}
+	std::cout << "\tconst int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);" << std::endl;
+	std::cout << "}" << std::endl << std::endl;
+	std::cout << "INLINE big_type getK_i(const RNS_K r) { return garner" << n << "(r.r[0";
+	for (int i = 1; i < n; ++i) std::cout << "], r.r[" << i;
+	std::cout << "]); }" << std::endl;
+}
+
 inline void get_n_base(int & rln, int & rlbase, const int pck_factor, const double log2_16aN, const double log2_p_2a)
 {
 	for (int lbase = 31; lbase >= 2; --lbase)
@@ -821,13 +848,15 @@ inline size_t get_s(const size_t K)
 
 inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const size_t device_id)
 {
+	// for (size_t i = 2; i <= 7; ++i) gen_garner(i); exit(0);
+
 	// R = base^n - 1, Q = base^n + 1 such that base^n > 16 * a * N and n is a power of two
 	long e_n; const double m_n = mpz_get_d_2exp(&e_n, N);
 	const double log2_16aN = std::log2(16.0 * a) + std::log2(m_n) + e_n;
 
 	double log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a);
 	uint64_t c_min = uint64_t(-1), c_2 = 0; size_t K_min = 0;
-	for (size_t K = 2; K < 6; ++K)	// Mod::PSIZE
+	for (size_t K = 2; K < 7; ++K)	// Mod::PSIZE
 	{
 		log2_p_2a += std::log2(double(Mod::P[K - 1]));
 		const size_t s = get_s(K);
@@ -842,9 +871,12 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 	std::cout << "K_min = " << K_min << ", K*n*ln = " << c_min << ", " << c_min / double(c_2) << std::endl;
 
 	const size_t prm_count = K_min, pck_factor = get_s(prm_count);
+
 	// static size_t prm_count_check = 2;
 	// const size_t prm_count = prm_count_check, pck_factor = get_s(prm_count);
 	// ++prm_count_check; if (prm_count_check > 5) prm_count_check = 2;
+
+	// const size_t prm_count = 6, pck_factor = get_s(prm_count);
 
 	log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a); for (size_t k = 1; k < prm_count; ++k) log2_p_2a += std::log2(double(Mod::P[k]));
 	int ln = 0, lbase = 0; get_n_base(ln, lbase, pck_factor, log2_16aN, log2_p_2a);
