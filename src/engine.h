@@ -11,11 +11,7 @@ Please give feedback to the authors if improvement is realized. It is distribute
 #include <vector>
 
 #include "ocl.h"
-
-typedef cl_uint		uint_32;
-typedef cl_int		int_32;
-typedef cl_ulong	uint_64;
-typedef cl_long		int_64;
+#include "int_ext.h"
 
 typedef uint_32		ZP;
 

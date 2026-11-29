@@ -1375,10 +1375,7 @@ static const char * const src_ocl_kernel = \
 "INLINE big_type big_rshift(const big_type x, const int s)	// s != 0\n" \
 "{\n" \
 "	big_type r;\n" \
-"	for (sz_t i = 0; i < BIG_LSIZE - 1; ++i)\n" \
-"	{\n" \
-"		r.l[i] = (x.l[i] >> s) | (uint_64)(x.l[i + 1] << (64 - s));\n" \
-"	}\n" \
+"	for (sz_t i = 0; i < BIG_LSIZE - 1; ++i) r.l[i] = (x.l[i] >> s) | (x.l[i + 1] << (64 - s));\n" \
 "	const int_64 h = x.h;	// 64-bit shift\n" \
 "	r.l[BIG_LSIZE - 1] = (x.l[BIG_LSIZE - 1] >> s) | (uint_64)(h << (64 - s));\n" \
 "	r.h = (HTYPE)(h >> s);\n" \
@@ -1605,6 +1602,39 @@ static const char * const src_ocl_kernel = \
 "\n" \
 "INLINE big_type getK_i(const RNS_K r) { return garner7(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5], r.r[6]); }\n" \
 "\n" \
+"#elif (PRM_COUNT == 8)\n" \
+"\n" \
+"INLINE big_type garner8(const ZP r0, const ZP r1, const ZP r2, const ZP r3, const ZP r4, const ZP r5, const ZP r6, const ZP r7)\n" \
+"{\n" \
+"	// convert to mixed-radix representation, we must have P7 < P6 < P5 < P4 < P3 < P2 < P1 < P0\n" \
+"	const uint_32 u7 = r7;\n" \
+"	const ZP p6 = g_pq[6].s0;\n" \
+"	const ZP u6 = submulmod(r6, u7, INVP7_P6, p6, Q6);\n" \
+"	const ZP p5 = g_pq[5].s0;\n" \
+"	const ZP u5 = submulmod(submulmod(r5, u7, INVP7_P5, p5, Q5), u6, INVP6_P5, p5, Q5);\n" \
+"	const ZP p4 = g_pq[4].s0;\n" \
+"	const ZP u4 = submulmod(submulmod(submulmod(r4, u7, INVP7_P4, p4, Q4), u6, INVP6_P4, p4, Q4), u5, INVP5_P4, p4, Q4);\n" \
+"	const ZP p3 = g_pq[3].s0;\n" \
+"	const ZP u3 = submulmod(submulmod(submulmod(submulmod(r3, u7, INVP7_P3, p3, Q3), u6, INVP6_P3, p3, Q3), u5, INVP5_P3, p3, Q3), u4, INVP4_P3, p3, Q3);\n" \
+"	const ZP p2 = g_pq[2].s0;\n" \
+"	const ZP u2 = submulmod(submulmod(submulmod(submulmod(submulmod(r2, u7, INVP7_P2, p2, Q2), u6, INVP6_P2, p2, Q2), u5, INVP5_P2, p2, Q2), u4, INVP4_P2, p2, Q2), u3, INVP3_P2, p2, Q2);\n" \
+"	const ZP p1 = g_pq[1].s0;\n" \
+"	const ZP u1 = submulmod(submulmod(submulmod(submulmod(submulmod(submulmod(r1, u7, INVP7_P1, p1, Q1), u6, INVP6_P1, p1, Q1), u5, INVP5_P1, p1, Q1), u4, INVP4_P1, p1, Q1), u3, INVP3_P1, p1, Q1), u2, INVP2_P1, p1, Q1);\n" \
+"	const ZP p0 = g_pq[0].s0;\n" \
+"	const ZP u0 = submulmod(submulmod(submulmod(submulmod(submulmod(submulmod(submulmod(r0, u7, INVP7_P0, p0, Q0), u6, INVP6_P0, p0, Q0), u5, INVP5_P0, p0, Q0), u4, INVP4_P0, p0, Q0), u3, INVP3_P0, p0, Q0), u2, INVP2_P0, p0, Q0), u1, INVP1_P0, p0, Q0);\n" \
+"	const int_32 i0 = (u0 > p0 / 2) ? (int_32)(u0 - p0) : (int_32)(u0);\n" \
+"\n" \
+"	// TODO	i0 * P1234567 + u1 * P234567 + u2 * P34567 + u3 * P4567 + u4 * P567 + u5 * P67 + u6 * P7 + u7: int_128, int_256\n" \
+"	const ZP p7 = g_pq[7].s0;\n" \
+"	const int_64 i01 = (int_64)(u1) + (int_64)(p1) * i0;\n" \
+"	const uint_64 u23 = u3 + (uint_64)(p3) * u2, u45 = u5 + (uint_64)(p5) * u4, u67 = u7 + (uint_64)(p7) * u6;\n" \
+"	const big_type i0123 = _big_add_u64(_big_mul_u64i64(P2 * (uint_64)(P3), i01), u23);\n" \
+"	const big_type i012345 = _big_add_u64(big_mul_u64(i0123, P4 * (uint_64)(P5)), u45);\n" \
+"	return _big_add_u64(big_mul_u64(i012345, P6 * (uint_64)(P7)), u67);\n" \
+"}\n" \
+"\n" \
+"INLINE big_type getK_i(const RNS_K r) { return garner8(r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5], r.r[6], r.r[7]); }\n" \
+"\n" \
 "#endif\n" \
 "\n" \
 "INLINE RNS_K encode(const RNS_K x, const ZP r) { return addmodK(mulmodK(x, RBASE_K()), setK_u32(r)); }\n" \
@@ -1753,7 +1783,7 @@ static const char * const src_ocl_kernel = \
 "{\n" \
 "	const sz_t id = (sz_t)get_global_id(0);\n" \
 "	__global ZP * restrict const xi = &reg[reg_x * N_SZ + CARRY_LENGTH * id];\n" \
-"	__local big_type cl[CARRY_WG_SZ];\n" \
+"	__local big_type cl[CARRY_WG_SZ];	// size is CARRY_WG_SZ * PRM_COUNT * 4 bytes. TODO: max size is LN + LBASE\n" \
 "	pck_type r[CARRY_LENGTH];\n" \
 "\n" \
 "	carry_mul_sub_1(xi, NULL_PTR, carry, cl, r, id, a);\n" \

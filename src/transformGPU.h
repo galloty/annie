@@ -18,8 +18,6 @@ Please give feedback to the authors if improvement is realized. It is distribute
 
 #define finline	__attribute__((always_inline))
 
-static constexpr uint_32 mul_hi(const uint_32 x, const uint_32 y) { return uint_32((x * uint_64(y)) >> 32); }
-
 // p * q = 1 (mod 2^32) (Newton's method)
 static constexpr uint_32 _invert(const uint_32 p)
 {
@@ -190,8 +188,9 @@ private:
 
 public:
 	explicit RNS1(const uint_32 n) : RNS(n) {}
+	explicit RNS1(const uint_32 * const n) : RNS(n) {}
 
-	big_type getS_i() const { return big_type(garner1()); }
+	big_type getS_i() const { return garner1(); }
 };
 
 class RNS2 : public RNS<2>
@@ -211,7 +210,7 @@ private:
 		const uint_32 u0 = Mod::submul(_r[0], u1, INVP1_P0, 0);
 		const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
 
-		return (int_64)(u1) + (int_64)(P1) * i0;
+		return (int_64)(P1) * i0 + u1;
 	}
 
 public:
@@ -224,12 +223,13 @@ public:
 class RNS4 : public RNS<4>
 {
 public:
-	typedef __int128_t big_type;
+	typedef int_128 big_type;
 
 private:
-	finline __int128_t garner4() const
+	finline int_128 garner4() const
 	{
 		static const uint_32 P0 = Mod::P[0], P1 = Mod::P[1], P2 = Mod::P[2], P3 = Mod::P[3];
+		static const uint_64 P23 = P2 * (uint_64)(P3);
 		static const ZP INVP1_P0 = Mod::invert(Mod::toMonty(P1, 0), 0);
 		static const ZP INVP2_P0 = Mod::invert(Mod::toMonty(P2, 0), 0);
 		static const ZP INVP3_P0 = Mod::invert(Mod::toMonty(P3, 0), 0);
@@ -244,9 +244,9 @@ private:
 		const uint_32 u0 = Mod::submul(Mod::submul(Mod::submul(_r[0], u3, INVP3_P0, 0), u2, INVP2_P0, 0), u1, INVP1_P0, 0);
 		const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
 
-		const uint_64 u23 = u3 + (uint_64)(P3) * u2;
 		const int_64 i01 = (int_64)(u1) + (int_64)(P1) * i0;
-		return (__int128_t)(P2 * (uint_64)(P3)) * i01 + u23;
+		const uint_64 u23 = u3 + (uint_64)(P3) * u2;
+		return int_128::mad(P23, i01, u23);
 	}
 
 public:
@@ -259,6 +259,74 @@ public:
 	big_type getS_i() const { return garner4(); }
 };
 
+class RNS8 : public RNS<8>
+{
+public:
+	typedef int_256 big_type;
+
+private:
+	finline big_type garner8() const
+	{
+		static const uint_32 P0 = Mod::P[0], P1 = Mod::P[1], P2 = Mod::P[2], P3 = Mod::P[3], P4 = Mod::P[4], P5 = Mod::P[5], P6 = Mod::P[6], P7 = Mod::P[7];
+		static const uint_64 P23 = P2 * (uint_64)(P3), P45 = P4 * (uint_64)(P5), P67 = P6 * (uint_64)(P7);
+		static const uint_128 P4567 = uint_128::mul(P45, P67);
+		static const ZP INVP1_P0 = Mod::invert(Mod::toMonty(P1, 0), 0);
+		static const ZP INVP2_P0 = Mod::invert(Mod::toMonty(P2, 0), 0);
+		static const ZP INVP3_P0 = Mod::invert(Mod::toMonty(P3, 0), 0);
+		static const ZP INVP4_P0 = Mod::invert(Mod::toMonty(P4, 0), 0);
+		static const ZP INVP5_P0 = Mod::invert(Mod::toMonty(P5, 0), 0);
+		static const ZP INVP6_P0 = Mod::invert(Mod::toMonty(P6, 0), 0);
+		static const ZP INVP7_P0 = Mod::invert(Mod::toMonty(P7, 0), 0);
+		static const ZP INVP2_P1 = Mod::invert(Mod::toMonty(P2, 1), 1);
+		static const ZP INVP3_P1 = Mod::invert(Mod::toMonty(P3, 1), 1);
+		static const ZP INVP4_P1 = Mod::invert(Mod::toMonty(P4, 1), 1);
+		static const ZP INVP5_P1 = Mod::invert(Mod::toMonty(P5, 1), 1);
+		static const ZP INVP6_P1 = Mod::invert(Mod::toMonty(P6, 1), 1);
+		static const ZP INVP7_P1 = Mod::invert(Mod::toMonty(P7, 1), 1);
+		static const ZP INVP3_P2 = Mod::invert(Mod::toMonty(P3, 2), 2);
+		static const ZP INVP4_P2 = Mod::invert(Mod::toMonty(P4, 2), 2);
+		static const ZP INVP5_P2 = Mod::invert(Mod::toMonty(P5, 2), 2);
+		static const ZP INVP6_P2 = Mod::invert(Mod::toMonty(P6, 2), 2);
+		static const ZP INVP7_P2 = Mod::invert(Mod::toMonty(P7, 2), 2);
+		static const ZP INVP4_P3 = Mod::invert(Mod::toMonty(P4, 3), 3);
+		static const ZP INVP5_P3 = Mod::invert(Mod::toMonty(P5, 3), 3);
+		static const ZP INVP6_P3 = Mod::invert(Mod::toMonty(P6, 3), 3);
+		static const ZP INVP7_P3 = Mod::invert(Mod::toMonty(P7, 3), 3);
+		static const ZP INVP5_P4 = Mod::invert(Mod::toMonty(P5, 4), 4);
+		static const ZP INVP6_P4 = Mod::invert(Mod::toMonty(P6, 4), 4);
+		static const ZP INVP7_P4 = Mod::invert(Mod::toMonty(P7, 4), 4);
+		static const ZP INVP6_P5 = Mod::invert(Mod::toMonty(P6, 5), 5);
+		static const ZP INVP7_P5 = Mod::invert(Mod::toMonty(P7, 5), 5);
+		static const ZP INVP7_P6 = Mod::invert(Mod::toMonty(P7, 6), 6);
+
+		// convert to mixed-radix representation, we must have P7 < P6 < P5 < P4 < P3 < P2 < P1 < P0
+		const uint_32 u7 = _r[7];
+		const ZP u6 = Mod::submul(_r[6], u7, INVP7_P6, 6);
+		const ZP u5 = Mod::submul(Mod::submul(_r[5], u7, INVP7_P5, 5), u6, INVP6_P5, 5);
+		const ZP u4 = Mod::submul(Mod::submul(Mod::submul(_r[4], u7, INVP7_P4, 4), u6, INVP6_P4, 4), u5, INVP5_P4, 4);
+		const ZP u3 = Mod::submul(Mod::submul(Mod::submul(Mod::submul(_r[3], u7, INVP7_P3, 3), u6, INVP6_P3, 3), u5, INVP5_P3, 3), u4, INVP4_P3, 3);
+		const ZP u2 = Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(_r[2], u7, INVP7_P2, 2), u6, INVP6_P2, 2), u5, INVP5_P2, 2), u4, INVP4_P2, 2), u3, INVP3_P2, 2);
+		const ZP u1 = Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(_r[1], u7, INVP7_P1, 1), u6, INVP6_P1, 1), u5, INVP5_P1, 1), u4, INVP4_P1, 1), u3, INVP3_P1, 1), u2, INVP2_P1, 1);
+		const ZP u0 = Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(_r[0], u7, INVP7_P0, 0), u6, INVP6_P0, 0), u5, INVP5_P0, 0), u4, INVP4_P0, 0), u3, INVP3_P0, 0), u2, INVP2_P0, 0), u1, INVP1_P0, 0);
+		const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
+
+		const int_64 i01 = (int_64)(u1) + (int_64)(P1) * i0;
+		const uint_64 u23 = u3 + (uint_64)(P3) * u2, u45 = u5 + (uint_64)(P5) * u4, u67 = u7 + (uint_64)(P7) * u6;
+		const int_128 i0123 = int_128::mad(P23, i01, u23);
+		const uint_128 u4567 = uint_128::mad(P67, u45, u67);
+		return int_256::mad(P4567, i0123, u4567);
+	}
+
+public:
+	explicit RNS8(const uint_32 n) : RNS(n) {}
+	explicit RNS8(const uint_32 * const n) : RNS(n) {}
+
+	RNS8 toMonty() const { RNS8 r = *this; r._toMonty(); return r; }
+	void encode(const ZP & rhs, const RNS8 & base) { _mul(base); _add(RNS8(rhs)); }
+
+	big_type getS_i() const { return garner8(); }
+};
+
 #define CLASS_RNS(K) \
 class RNS##K : public RNS<K> \
 { \
@@ -269,19 +337,38 @@ public: \
 	void encode(const ZP & rhs, const RNS##K & base) { _mul(base); _add(RNS##K(rhs)); } \
 };
 
+CLASS_RNS(3);
+CLASS_RNS(5);
+CLASS_RNS(6);
+CLASS_RNS(7);
+
+
 #define ENCODE_BUF(K) \
 const RNS##K rbase = RNS##K(1u << lbase).toMonty(); \
 for (size_t i = 0; i < n; ++i) \
 { \
 	size_t j = pck_factor - 1; \
 	RNS##K r = RNS##K(buf[j * n + i]); while (j > 0) {--j; r.encode(buf[j * n + i], rbase); } \
-	for (size_t k = 0; k < prm_count; ++k) buf[k * n + i] = r.get_r(k); \
+	for (size_t k = 0; k < K; ++k) buf[k * n + i] = r.get_r(k); \
 }
 
-CLASS_RNS(3);
-CLASS_RNS(5);
-CLASS_RNS(6);
-CLASS_RNS(7);
+#define DECODE_BUF(S) \
+RNS##S::big_type f = RNS##S::big_type(0u); \
+size_t bit_index = 0; \
+for (size_t i = 0; i < n; ++i) \
+{ \
+	uint_32 u[S]; for (size_t l = 0; l < S; ++l) u[l] = buf[l * n + i]; \
+	f += RNS##S(u).getS_i(); \
+ \
+	for (size_t j = 0; j < S / 2; ++j) \
+	{ \
+		const uint_64 r = (uint_64)(f) & (base2 - 1); \
+		f >>= 2 * lbase; \
+		write_word(y_ptr, bit_index, r); \
+		bit_index += size_t(2 * lbase); \
+	} \
+} \
+fr = long(f);
 
 template<int LN>
 class transformGPU : public transform
@@ -346,7 +433,7 @@ private:
 			for (size_t i = 0; i < n; ++i)
 			{
 				const RNS2 r = RNS2(buf[0 * n + i]);
-				for (size_t k = 0; k < prm_count; ++k) buf[k * n + i] = r.get_r(k);
+				for (size_t k = 0; k < 2; ++k) buf[k * n + i] = r.get_r(k);
 			}
 		}
 		else if (prm_count == 3) { ENCODE_BUF(3); }
@@ -354,6 +441,7 @@ private:
 		else if (prm_count == 5) { ENCODE_BUF(5); }
 		else if (prm_count == 6) { ENCODE_BUF(6); }
 		else if (prm_count == 7) { ENCODE_BUF(7); }
+		else if (prm_count == 8) { ENCODE_BUF(8); }
 		else {}	// TODO
 
 		for (size_t k = 0; k < prm_count; ++k) _engine.write_memory(k * Reg_count + reg_y, &buf[k * n]);
@@ -365,6 +453,7 @@ private:
 		const size_t pck_factor = _pck_factor;
 		const int lbase = _lbase, lbase_pck = int(pck_factor) * lbase;
 		const uint_32 base = 1u << lbase;
+		const uint_64 base2 = base * uint_64(base);
 		ZP * const buf = _buf;
 
 		for (size_t l = 0; l < pck_factor; ++l) _engine.read_memory(l * Reg_count + reg_x, &buf[l * n]);
@@ -383,52 +472,14 @@ private:
 				f += RNS1(buf[i]).getS_i();
 				const uint_32 r = uint_32(f) & (base - 1);
 				f >>= lbase;
-
 				write_word(y_ptr, bit_index, r);
 				bit_index += size_t(lbase);
 			}
 			fr = long(f);
 		}
-		else if (pck_factor == 2)
-		{
-			const uint_64 base2 = base * uint_64(base);
-			RNS2::big_type f = 0;
-			size_t bit_index = 0;
-			for (size_t i = 0; i < n; ++i)
-			{
-				uint_32 u[pck_factor]; for (size_t l = 0; l < pck_factor; ++l) u[l] = buf[l * n + i];
-				f += RNS2(u).getS_i();
-
-				const uint_64 r = (uint_64)(f) & (base2 - 1);
-				f >>= 2 * lbase;
-
-				write_word(y_ptr, bit_index, r);
-				bit_index += size_t(2 * lbase);
-			}
-			fr = long(f);
-		}
-		else if (pck_factor == 4)
-		{
-			const uint_64 base2 = base * uint_64(base);
-			RNS4::big_type f = 0;
-			size_t bit_index = 0;
-			for (size_t i = 0; i < n; ++i)
-			{
-				uint_32 u[pck_factor]; for (size_t l = 0; l < pck_factor; ++l) u[l] = buf[l * n + i];
-				f += RNS4(u).getS_i();
-
-				const uint_64 r0 = (uint_64)(f) & (base2 - 1);
-				f >>= 2 * lbase;
-				const uint_64 r1 = (uint_64)(f) & (base2 - 1);
-				f >>= 2 * lbase;
-
-				write_word(y_ptr, bit_index, r0);
-				bit_index += size_t(2 * lbase);
-				write_word(y_ptr, bit_index, r1);
-				bit_index += size_t(2 * lbase);
-			}
-			fr = long(f);
-		}
+		else if (pck_factor == 2) { DECODE_BUF(2); }
+		else if (pck_factor == 4) { DECODE_BUF(4); }
+		else if (pck_factor == 8) { DECODE_BUF(8); }
 		else {}	// TODO
 
 		mp_size_t s = mp_size_t(y_size);
@@ -826,12 +877,13 @@ inline void get_n_base(int & rln, int & rlbase, const int pck_factor, const doub
 {
 	for (int lbase = 31; lbase >= 2; --lbase)
 	{
-		// log2(base^n) = lbase * n
-		int ln = 4; while (double(lbase * pck_factor) * (1 << ln) < log2_16aN) ++ln;
+		const int log2_base_pck = lbase * pck_factor;
 
-		// A necessary condition is a * n * (base - 1)^2 < Prod_i(Pi) / 2
-		const int log2_base = lbase * pck_factor;
-		if (ln + 2 * log2_base < log2_p_2a)
+		// First condition: base^n > 16 * a * N
+		int ln = 4; while (double(log2_base_pck) * (1 << ln) < log2_16aN) ++ln;
+
+		// Second condition: a * n * (base - 1)^2 < Prod_i(Pi) / 2
+		if (ln + 2 * log2_base_pck < log2_p_2a)
 		{
 			rln = ln;
 			rlbase = lbase;
@@ -848,7 +900,7 @@ inline size_t get_s(const size_t K)
 
 inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const size_t device_id)
 {
-	// for (size_t i = 2; i <= 7; ++i) gen_garner(i); exit(0);
+	// for (size_t i = 2; i <= 8; ++i) gen_garner(i); exit(0);
 
 	// R = base^n - 1, Q = base^n + 1 such that base^n > 16 * a * N and n is a power of two
 	long e_n; const double m_n = mpz_get_d_2exp(&e_n, N);
@@ -856,7 +908,7 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 
 	double log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a);
 	uint64_t c_min = uint64_t(-1), c_2 = 0; size_t K_min = 0;
-	for (size_t K = 2; K < 8; ++K)	// Mod::PSIZE
+	for (size_t K = 2; K <= 8; ++K)	// Mod::PSIZE
 	{
 		log2_p_2a += std::log2(double(Mod::P[K - 1]));
 		const size_t s = get_s(K);
@@ -874,9 +926,9 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 
 	// static size_t prm_count_check = 2;
 	// const size_t prm_count = prm_count_check, pck_factor = get_s(prm_count);
-	// ++prm_count_check; if (prm_count_check > 5) prm_count_check = 2;
+	// ++prm_count_check; if (prm_count_check > 8) prm_count_check = 2;
 
-	// const size_t prm_count = 7, pck_factor = get_s(prm_count);
+	// const size_t prm_count = 8, pck_factor = get_s(prm_count);
 
 	log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a); for (size_t k = 1; k < prm_count; ++k) log2_p_2a += std::log2(double(Mod::P[k]));
 	int ln = 0, lbase = 0; get_n_base(ln, lbase, pck_factor, log2_16aN, log2_p_2a);

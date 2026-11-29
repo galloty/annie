@@ -18,7 +18,7 @@ PARI_LIB = -lpari
 
 FLAGS = -O3 -Wall -Wextra -Wsign-conversion
 
-DEPS = $(SRC_DIR)/annie.h $(SRC_DIR)/transform.h $(SRC_DIR)/transformGMP.h $(SRC_DIR)/transformGPU.h $(SRC_DIR)/engine.h $(SRC_DIR)/ocl.h $(SRC_DIR)/timer.h $(SRC_DIR)/file.h
+DEPS = $(SRC_DIR)/annie.h $(SRC_DIR)/transform.h $(SRC_DIR)/transformGMP.h $(SRC_DIR)/transformGPU.h $(SRC_DIR)/engine.h $(SRC_DIR)/int_ext.h $(SRC_DIR)/ocl.h $(SRC_DIR)/timer.h $(SRC_DIR)/file.h
 
 EXEC = $(BIN_DIR)/annie
 
