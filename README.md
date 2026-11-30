@@ -26,7 +26,7 @@ The test is validated with [Gerbicz - Li](https://www.mersenneforum.org/showthre
 A packed-digit representation is applied to NTT multiplication. The number of primes can range from 2 to 8, and the packing factor can be 1, 2 or 4.  
 See Johannes-Rudolf David's [Vibefer](https://github.com/JohannesDav/Vibefer) project. He discovered (rediscovered?) this method with the help of AI agents.  
 
-Any number with up to approximately 48 million digits can be tested.  
+Any number with up to approximately 50 million digits can be tested.  
 
 ## Operating system
 
