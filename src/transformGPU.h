@@ -877,21 +877,22 @@ inline void gen_garner(const int n)
 	std::cout << "]); }" << std::endl;
 }
 
-inline void get_n_base(int & rln, int & rlbase, const int pck_factor, const double log2_16aN, const double log2_p_2a)
+inline void get_n_base(int & rln, int & rlbase_min, int & rlbase_max, const int pck_factor, const double log2_16aN, const double log2_p_2a)
 {
+	rln = 0;
 	for (int lbase = 31; lbase >= 2; --lbase)
 	{
 		const int log2_base_pck = lbase * pck_factor;
 
 		// First condition: base^n > 16 * a * N
 		int ln = 4; while (double(log2_base_pck) * (1 << ln) < log2_16aN) ++ln;
+		if ((rln != 0) && (rln != ln)) break;
 
 		// Second condition: a * n * (base - 1)^2 < Prod_i(Pi) / 2
 		if (ln + 2 * log2_base_pck < log2_p_2a)
 		{
-			rln = ln;
-			rlbase = lbase;
-			break;
+			if (rln == 0) { rln = ln; rlbase_max = lbase; }
+			rlbase_min = lbase;
 		}
 	}
 }
@@ -916,13 +917,13 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 	{
 		log2_p_2a += std::log2(double(Mod::P[K - 1]));
 		const size_t s = get_s(K);
-		int ln = 0, lbase = 0; get_n_base(ln, lbase, s, log2_16aN, log2_p_2a);
+		int ln = 0, lbase_min = 0, lbase_max = 0; get_n_base(ln, lbase_min, lbase_max, s, log2_16aN, log2_p_2a);
 
 		const uint64_t c = K * uint64_t(1u << ln) * uint64_t(ln);
 		if (c < c_min) { c_min = c; K_min = K; }
 		if (K == 2) c_2 = c;
 
-		std::cout << "K = " << K << ": ln = " << ln << ", lbase = " << lbase << ", s = " << s << ", K*n*ln = " << c << std::endl;
+		std::cout << "K = " << K << ": ln = " << ln << ", lbase_min = " << lbase_min << ", lbase_max = " << lbase_max << ", s = " << s << ", K*n*ln = " << c << std::endl;
 	}
 	std::cout << "K_min = " << K_min << ", K*n*ln = " << c_min << ", " << c_min / double(c_2) << std::endl;
 
@@ -935,7 +936,8 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 	// const size_t prm_count = 8, pck_factor = get_s(prm_count);
 
 	log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a); for (size_t k = 1; k < prm_count; ++k) log2_p_2a += std::log2(double(Mod::P[k]));
-	int ln = 0, lbase = 0; get_n_base(ln, lbase, pck_factor, log2_16aN, log2_p_2a);
+	int ln = 0, lbase_min = 0, lbase_max = 0; get_n_base(ln, lbase_min, lbase_max, pck_factor, log2_16aN, log2_p_2a);
+	const int lbase = lbase_min;
 
 #if defined(QUICK_TEST)
 	if (ln < 4) throw std::runtime_error("NTT size < 2^4 is not supported");
