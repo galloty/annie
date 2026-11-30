@@ -942,7 +942,7 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 #if defined(QUICK_TEST)
 	if (ln < 4) throw std::runtime_error("NTT size < 2^4 is not supported");
 #else
-	if (ln < 10) throw std::runtime_error("NTT size < 2^10 is not supported");
+	if (ln < 9) throw std::runtime_error("NTT size < 2^9 is not supported");
 #endif
 	if (ln > 23) throw std::runtime_error("NTT size > 2^23 is not supported");
 
@@ -954,9 +954,9 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 	else if (ln ==  6) p_transform = new transformGPU<6>(N, device_id, lbase, prm_count, pck_factor);
 	else if (ln ==  7) p_transform = new transformGPU<7>(N, device_id, lbase, prm_count, pck_factor);
 	else if (ln ==  8) p_transform = new transformGPU<8>(N, device_id, lbase, prm_count, pck_factor);
-	else if (ln ==  9) p_transform = new transformGPU<9>(N, device_id, lbase, prm_count, pck_factor);
 #endif
-	if      (ln == 10) p_transform = new transformGPU<10>(N, device_id, lbase, prm_count, pck_factor);
+	if (ln ==  9)      p_transform = new transformGPU<9>(N, device_id, lbase, prm_count, pck_factor);
+	else if (ln == 10) p_transform = new transformGPU<10>(N, device_id, lbase, prm_count, pck_factor);
 	else if (ln == 11) p_transform = new transformGPU<11>(N, device_id, lbase, prm_count, pck_factor);
 	else if (ln == 12) p_transform = new transformGPU<12>(N, device_id, lbase, prm_count, pck_factor);
 	else if (ln == 13) p_transform = new transformGPU<13>(N, device_id, lbase, prm_count, pck_factor);
