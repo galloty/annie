@@ -445,13 +445,14 @@ public:
 		}
 		mpz_clears(e, t, nullptr);
 
-		static const std::array<mp_bitcnt_t, 15> e_n = { 33216, 66434, 166092, 249140, 332190, 664385, 1660962, 2491442,
-			3321924, 6643854, 16609638, 24914456, 33219278, 66438557, 166096400 };
+		static const std::array<mp_bitcnt_t, 15> e_n = { 33216, 66434, 166092, 249140, 332190, 664382, 1660962, 2491443,
+			3321924, 6643854, 16609638, 24914458, 33219278, 66438558, 166096400 };
 
-		bool first = true;
+		bool first = true, even = true;
 		for (const mp_bitcnt_t e : e_n)
 		{
-			mpz_set_ui(n, 3); mpz_mul_2exp(n, n, e); mpz_add_ui(n, n, 1);
+			mpz_set_ui(n, 3); mpz_mul_2exp(n, n, e);
+			if (even) mpz_add_ui(n, n, 1); else mpz_sub_ui(n, n, 1);
 
 			transform * const p_transform =
 #if defined(CPU_TRANSFORM)
@@ -466,7 +467,8 @@ public:
 				first = false;
 			}
 
-			std::cout << "3*2^" << e << " + 1, " << mpz_sizeinbase(n, 10) << " digits, " << p_transform->get_info_short() << ", ";
+			std::cout << "3*2^" << e << " " << (even ? "+" : "-") << " 1, " << mpz_sizeinbase(n, 10) << " digits, " << p_transform->get_info_short() << ", ";
+			even = !even;
 
 			_transform = (transform *)(p_transform);
 
