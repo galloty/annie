@@ -1270,19 +1270,7 @@ INLINE uint_128 uint_128_add(const uint_128 x, const uint_128 y, bool * const ca
 	return r;
 }
 
-INLINE uint_128 uint_128_mul(const uint_64 a, const uint_64 b)
-{
-	const uint_32 al = (uint_32)(a), ah = (uint_32)(a >> 32);
-	const uint_32 bl = (uint_32)(b), bh = (uint_32)(b >> 32);
-
-	const uint_64 s00 = al * (uint_64)(bl);
-	const uint_64 s10 = ah * (uint_64)(bl) + (uint_32)(s00 >> 32);
-	const uint_64 s01 = al * (uint_64)(bh) + (uint_32)(s10);
-	const uint_64 s11 = ah * (uint_64)(bh) + (uint_32)(s10 >> 32) + (uint_32)(s01 >> 32);
-
-	uint_128 r; r.l = (s01 << 32) | (uint_32)(s00); r.h = s11;
-	return r;
-}
+INLINE uint_128 uint_128_mul(const uint_64 a, const uint_64 b) { uint_128 r; r.l = a * b; r.h = mul_hi(a, b); return r; }
 
 INLINE uint_128 uint_128_mad(const uint_64 a, const uint_64 b, const uint_64 c)
 {
@@ -1319,13 +1307,10 @@ typedef struct { uint_128 l; int_128 h; } int_256;
 
 INLINE int_256 int_256_mad(const uint_128 a, const int_128 b, const uint_128 c)
 {
-	const uint_64 al = a.l, ah = a.h;
-	const uint_64 bl = b.l; const int_64 bh = b.h;
-
-	const uint_128 s00 = uint_128_mul(al, bl);
-	const uint_128 s10 = uint_128_mad(ah, bl, s00.h);
-	const int_128 s01 = int_128_mad(al, bh, s10.l);
-	const int_128 s11 = int_128_add_i64(int_128_mad(ah, bh, s10.h), s01.h);
+	const uint_128 s00 = uint_128_mul(a.l, b.l);
+	const uint_128 s10 = uint_128_mad(a.h, b.l, s00.h);
+	const int_128 s01 = int_128_mad(a.l, b.h, s10.l);
+	const int_128 s11 = int_128_add_i64(int_128_mad(a.h, b.h, s10.h), s01.h);
 
 	int_256 r; r.l.l = s00.l; r.l.h = s01.l; r.h = s11;
 	bool carry;

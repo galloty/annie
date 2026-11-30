@@ -1282,19 +1282,7 @@ static const char * const src_ocl_kernel = \
 "	return r;\n" \
 "}\n" \
 "\n" \
-"INLINE uint_128 uint_128_mul(const uint_64 a, const uint_64 b)\n" \
-"{\n" \
-"	const uint_32 al = (uint_32)(a), ah = (uint_32)(a >> 32);\n" \
-"	const uint_32 bl = (uint_32)(b), bh = (uint_32)(b >> 32);\n" \
-"\n" \
-"	const uint_64 s00 = al * (uint_64)(bl);\n" \
-"	const uint_64 s10 = ah * (uint_64)(bl) + (uint_32)(s00 >> 32);\n" \
-"	const uint_64 s01 = al * (uint_64)(bh) + (uint_32)(s10);\n" \
-"	const uint_64 s11 = ah * (uint_64)(bh) + (uint_32)(s10 >> 32) + (uint_32)(s01 >> 32);\n" \
-"\n" \
-"	uint_128 r; r.l = (s01 << 32) | (uint_32)(s00); r.h = s11;\n" \
-"	return r;\n" \
-"}\n" \
+"INLINE uint_128 uint_128_mul(const uint_64 a, const uint_64 b) { uint_128 r; r.l = a * b; r.h = mul_hi(a, b); return r; }\n" \
 "\n" \
 "INLINE uint_128 uint_128_mad(const uint_64 a, const uint_64 b, const uint_64 c)\n" \
 "{\n" \
@@ -1331,13 +1319,10 @@ static const char * const src_ocl_kernel = \
 "\n" \
 "INLINE int_256 int_256_mad(const uint_128 a, const int_128 b, const uint_128 c)\n" \
 "{\n" \
-"	const uint_64 al = a.l, ah = a.h;\n" \
-"	const uint_64 bl = b.l; const int_64 bh = b.h;\n" \
-"\n" \
-"	const uint_128 s00 = uint_128_mul(al, bl);\n" \
-"	const uint_128 s10 = uint_128_mad(ah, bl, s00.h);\n" \
-"	const int_128 s01 = int_128_mad(al, bh, s10.l);\n" \
-"	const int_128 s11 = int_128_add_i64(int_128_mad(ah, bh, s10.h), s01.h);\n" \
+"	const uint_128 s00 = uint_128_mul(a.l, b.l);\n" \
+"	const uint_128 s10 = uint_128_mad(a.h, b.l, s00.h);\n" \
+"	const int_128 s01 = int_128_mad(a.l, b.h, s10.l);\n" \
+"	const int_128 s11 = int_128_add_i64(int_128_mad(a.h, b.h, s10.h), s01.h);\n" \
 "\n" \
 "	int_256 r; r.l.l = s00.l; r.l.h = s01.l; r.h = s11;\n" \
 "	bool carry;\n" \

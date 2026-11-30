@@ -912,20 +912,20 @@ inline transform * create_transformGPU(const mpz_t & N, const int32_t a, const s
 	const double log2_16aN = std::log2(16.0 * a) + std::log2(m_n) + e_n;
 
 	double log2_p_2a = std::log2(double(Mod::P[0])) - std::log2(2.0 * a);
-	uint64_t c_min = uint64_t(-1), c_2 = 0; size_t K_min = 0;
+	uint64_t c_min = uint64_t(-1); size_t K_min = 0; // uint64_t c_2 = 0;
 	for (size_t K = 2; K <= 8; ++K)	// Mod::PSIZE
 	{
 		log2_p_2a += std::log2(double(Mod::P[K - 1]));
 		const size_t s = get_s(K);
 		int ln = 0, lbase_min = 0, lbase_max = 0; get_n_base(ln, lbase_min, lbase_max, s, log2_16aN, log2_p_2a);
 
-		const uint64_t c = K * uint64_t(1u << ln) * uint64_t(ln);
+		const uint64_t c = K * uint64_t(1u << ln) * uint64_t(ln);	// TODO add CRT complexity
 		if (c < c_min) { c_min = c; K_min = K; }
-		if (K == 2) c_2 = c;
+		// if (K == 2) c_2 = c;
 
-		std::cout << "K = " << K << ": ln = " << ln << ", lbase_min = " << lbase_min << ", lbase_max = " << lbase_max << ", s = " << s << ", K*n*ln = " << c << std::endl;
+		// std::cout << "K = " << K << ": ln = " << ln << ", lbase_min = " << lbase_min << ", lbase_max = " << lbase_max << ", s = " << s << ", K*n*ln = " << c << std::endl;
 	}
-	std::cout << "K_min = " << K_min << ", K*n*ln = " << c_min << ", " << c_min / double(c_2) << std::endl;
+	// std::cout << "K_min = " << K_min << ", K*n*ln = " << c_min << ", " << c_min / double(c_2) << std::endl;
 
 	const size_t prm_count = K_min, pck_factor = get_s(prm_count);
 
