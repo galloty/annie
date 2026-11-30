@@ -23,6 +23,9 @@ The proof of the algorithm can be found [here](https://github.com/galloty/annie/
 *annie* implements an [Efficient Modular Exponentiation Proof Scheme](https://arxiv.org/abs/2209.15623).
 The test is validated with [Gerbicz - Li](https://www.mersenneforum.org/showthread.php?t=22510) error checking.  
 
+A packed-digit representation is applied to NTT multiplication. The number of primes can range from 2 to 8, and the packing factor can be 1, 2 or 4.  
+See Johannes-Rudolf David's [Vibefer](https://github.com/JohannesDav/Vibefer) project. He discovered (rediscovered?) this method with the help of AI agents.  
+
 Any number with up to approximately 48 million digits can be tested.  
 
 ## Operating system
@@ -44,4 +47,4 @@ Please give feedback to the authors if improvement is realized. It is distribute
 ## TODO
 
  - Transforms of length 3&nbsp;&middot;&nbsp;2<sup>*n*</sup> and 5&nbsp;&middot;&nbsp;2<sup>*n*</sup>.  
- - Main and shared memory 128-bit access width.  
+ - 9-to-14-prime NTT and packing factor = 8.  

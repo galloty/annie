@@ -244,8 +244,8 @@ private:
 		const uint_32 u0 = Mod::submul(Mod::submul(Mod::submul(_r[0], u3, INVP3_P0, 0), u2, INVP2_P0, 0), u1, INVP1_P0, 0);
 		const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
 
-		const int_64 i01 = (int_64)(u1) + (int_64)(P1) * i0;
-		const uint_64 u23 = u3 + (uint_64)(P3) * u2;
+		const int_64 i01 = (int_64)(P1) * i0 + u1;
+		const uint_64 u23 = (uint_64)(P3) * u2 + u3;
 		return int_128::mad(P23, i01, u23);
 	}
 
@@ -310,8 +310,8 @@ private:
 		const ZP u0 = Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(Mod::submul(_r[0], u7, INVP7_P0, 0), u6, INVP6_P0, 0), u5, INVP5_P0, 0), u4, INVP4_P0, 0), u3, INVP3_P0, 0), u2, INVP2_P0, 0), u1, INVP1_P0, 0);
 		const int_32 i0 = (u0 > P0 / 2) ? (int_32)(u0 - P0) : (int_32)(u0);
 
-		const int_64 i01 = (int_64)(u1) + (int_64)(P1) * i0;
-		const uint_64 u23 = u3 + (uint_64)(P3) * u2, u45 = u5 + (uint_64)(P5) * u4, u67 = u7 + (uint_64)(P7) * u6;
+		const int_64 i01 = (int_64)(P1) * i0 + u1;
+		const uint_64 u23 = (uint_64)(P3) * u2 + u3, u45 = (uint_64)(P5) * u4 + u5, u67 = (uint_64)(P7) * u6 + u7;
 		const int_128 i0123 = int_128::mad(P23, i01, u23);
 		const uint_128 u4567 = uint_128::mad(P67, u45, u67);
 		return int_256::mad(P4567, i0123, u4567);
@@ -754,6 +754,10 @@ public:
 				src << "#define INVP" << i << "_P" << j << "\t" << Mod::invert(Mod::toMonty(Mod::P[i], j), j) << "u" << std::endl;
 			}
 		}
+
+		const uint_128 P4567 = uint_128::mul(Mod::P[4] * uint_64(Mod::P[5]), Mod::P[6] * uint_64(Mod::P[7]));
+		src << "#define P4567_LO\t" << P4567.lo() << "ul"  << std::endl;
+		src << "#define P4567_HI\t" << P4567.hi() << "ul"  << std::endl;
 
 		src << "#define CARRY_LENGTH\t" << CARRY_LENGTH << "u"  << std::endl;
 		src << "#define CARRY_WG_SZ\t" << _engine.get_carry_workgroup_size() << "u" << std::endl;
