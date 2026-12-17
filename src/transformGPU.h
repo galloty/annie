@@ -609,7 +609,7 @@ private:
 		// t_Q = a * x^2 mod Q
 		set(Reg_t_Q, Reg0);
 		square(Reg_t_Q, Reg_w_Q);
- 		carry_mul(Reg_t_Q, a, true);
+		carry_mul(Reg_t_Q, a, true);
 
 		// Reg0 = a * x^2 mod R
 		square(Reg0, Reg_w_R);

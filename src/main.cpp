@@ -244,8 +244,8 @@ public:
 		}
 
 		std::string n_str;
-		// Initialize the PARI stack (100 MB)
-		pari_init(100000000, 0);
+		// Initialize the PARI stack (1 GB)
+		pari_init(1000000000, 0);
 		try
 		{
 			// Parse and evaluate the string using the GP interpreter
